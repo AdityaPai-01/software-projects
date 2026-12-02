@@ -1,6 +1,6 @@
-# File Manager CLI Application
+# File Browser CLI Application
 
-A lightweight Command-Line Interface (CLI) file manager built with Python. It provides basic filesystem navigation and file/folder management operations through a simple command-based interface.
+A lightweight Command-Line Interface (CLI) file Browser built with Python. It provides basic filesystem navigation and file/folder management operations through a simple command-based interface.
 
 ---
 

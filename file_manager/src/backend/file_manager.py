@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 class File_Manager:
     def __init__(self):
         self.directory = []
