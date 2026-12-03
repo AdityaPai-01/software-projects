@@ -1,4 +1,4 @@
-from backend.manager import File_Manager
+from frontend.interface import main
 
-fm = File_Manager()
-print(fm)
+if __name__ == "__main__":
+    main()

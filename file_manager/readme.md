@@ -19,6 +19,15 @@ A lightweight Command-Line Interface (CLI) file Browser built with Python. It pr
 
 ---
 
+## Libraries/Modules Used
+- pathlib
+- os
+- shutil
+- datetime
+- shlex
+- send2trash (external)
+- rich (external)
+
 ## Development Notes & AI Transparency
 
 This project is designed to practice Python filesystem operations, modular programming, and command-line application design.
