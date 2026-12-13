@@ -1,8 +1,6 @@
 from backend.sql_connection import sql_Connection
 
 con = sql_Connection()
-# KEPT TEMPORARILY FOR THE EXISTING REMOVAL FLOW, WHICH STILL USES A LIST.
-usercart = []
 
 # RETURN THE DISTINCT PRODUCT CATEGORIES FROM INVENTORY.
 def get_categories():
@@ -66,7 +64,8 @@ def get_cart(user_id):
         return {'message': 'A valid authenticated user is required',
                 'data': None, 'status': False}
     query = (
-        'SELECT i.product_name, i.product_category, sc.quantity, i.product_price '
+        'SELECT i.product_name, i.product_category, sc.quantity, i.product_price, '
+        'sc.product_id '
         'FROM shoppingcart AS sc '
         'JOIN inventory AS i ON i.product_id = sc.product_id '
         'WHERE sc.user_id = %s ORDER BY i.product_id'
@@ -83,20 +82,43 @@ def clear_cart(user_id):
         'DELETE FROM shoppingcart WHERE user_id = %s',
         (user_id,))
 
-# ITEM INDEX IS THE 1-BASED POSITION SHOWN IN THE CART.
-# REMOVE AN ITEM OR PART OF ITS QUANTITY FROM THE TEMPORARY CART.
-def remove_from_cart(item_index, quantity=None):
-    if item_index < 1 or item_index > len(usercart):
+# ITEM INDEX IS THE 1-BASED POSITION SHOWN IN THE SIGNED-IN USER'S CART.
+# DELETE THE ROW OR DECREASE ITS PERSISTED QUANTITY.
+def remove_from_cart(user_id, item_index, quantity=None):
+    if user_id is None or isinstance(user_id, bool):
+        return 'A valid authenticated user is required'
+    if not isinstance(item_index, int) or isinstance(item_index, bool) or item_index < 1:
+        return 'Invalid cart item number'
+    if quantity is not None and (
+            not isinstance(quantity, int) or isinstance(quantity, bool) or quantity < 1):
+        return 'Enter a valid quantity'
+
+    cart_result = get_cart(user_id)
+    if not cart_result.get('status'):
+        return cart_result.get('message')
+    cart_items = cart_result.get('data') or []
+    if item_index > len(cart_items):
         return 'Invalid cart item number'
 
-    cart_item = usercart[item_index - 1]
-    if quantity is None or quantity == cart_item[2]:
-        usercart.pop(item_index - 1)
-        return f'Removed {cart_item[1]} from cart!'
-    if quantity < 1:
-        return 'Enter a valid quantity'
-    if quantity > cart_item[2]:
+    cart_item = cart_items[item_index - 1]
+    product_name, current_quantity, product_id = cart_item[0], cart_item[2], cart_item[4]
+    if quantity is not None and quantity > current_quantity:
         return 'Cannot remove more than the quantity in the cart'
 
-    cart_item[2] -= quantity
-    return f'Removed {quantity} of {cart_item[1]} from cart!'
+    if quantity is None or quantity == current_quantity:
+        statements = [(
+            'DELETE FROM shoppingcart WHERE user_id = %s AND product_id = %s',
+            (user_id, product_id))]
+        result = con.execute_transaction(statements, expected_rowcounts=[1])
+        if not result.get('status'):
+            return result.get('message')
+        return f'Removed {product_name} from cart!'
+
+    statements = [(
+        'UPDATE shoppingcart SET quantity = quantity - %s '
+        'WHERE user_id = %s AND product_id = %s AND quantity >= %s',
+        (quantity, user_id, product_id, quantity))]
+    result = con.execute_transaction(statements, expected_rowcounts=[1])
+    if not result.get('status'):
+        return result.get('message')
+    return f'Removed {quantity} of {product_name} from cart!'

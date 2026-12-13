@@ -142,32 +142,39 @@ def add_item(user_id):
     }
     print(add_to_cart(user_id, item_details))
 
-# ASK WHICH ITEM TO REMOVE FROM THE TEMPORARY CART.
-def remove_item():
-    if not usercart:
+# ASK WHICH PERSISTED CART ITEM AND QUANTITY TO REMOVE.
+def remove_item(user_id):
+    cart_result = get_cart(user_id)
+    if not cart_result.get('status'):
+        print(cart_result.get('message'))
+        return
+    cart_items = cart_result.get('data') or []
+    if not cart_items:
         print("Your cart is empty")
         return
+
     print("YOUR CART:")
-    for i, item in enumerate(usercart, start=1):
-        print(f"{i}. {item[1]} ({item[0]}) - Quantity: {item[2]}")
+    for i, item in enumerate(cart_items, start=1):
+        print(f"{i}. {item[0]} ({item[1]}) - Quantity: {item[2]}")
     try:
         item_index = int(input("Enter cart item number to remove: "))
     except ValueError:
         print("ENTER A VALID CART ITEM NUMBER")
         return
-    if item_index < 1 or item_index > len(usercart):
-        print(remove_from_cart(item_index))
+    if item_index < 1 or item_index > len(cart_items):
+        print("Invalid cart item number")
         return
+
     quantity = input("Enter quantity to remove, or A to remove all: ").strip()
     if quantity.lower() in ("a", "all"):
-        print(remove_from_cart(item_index))
+        print(remove_from_cart(user_id, item_index))
         return
     try:
         quantity = int(quantity)
     except ValueError:
         print("ENTER A VALID QUANTITY")
         return
-    print(remove_from_cart(item_index, quantity))
+    print(remove_from_cart(user_id, item_index, quantity))
 
 # SHOW THE CART AND RETURN THE AMOUNT TO PAY.
 def checkout(user_id):
@@ -188,7 +195,7 @@ def c_main(condition, user_id):
             if option == 1:
                 add_item(user_id)
             elif option == 2:
-                remove_item()
+                remove_item(user_id)
             elif option == 3:
                 show_cart(user_id)
             elif option == 4:
